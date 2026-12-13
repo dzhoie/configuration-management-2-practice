@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-
+# Пороговые значения (M1: без магических литералов в сравнениях)
 MIN_DEPTH = 0
 MAX_DEPTH_LIMIT = 100
 MIN_PACKAGE_LEN = 1

@@ -1,24 +1,14 @@
-"""Конфигурация CLI-приложения: параметры этапа 1."""
+"""Конфигурация CLI-приложения."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 
 @dataclass
 class Config:
-    """Настраиваемые пользователем параметры (вариант №6, этап 1).
-
-    Attributes:
-        package: имя анализируемого пакета.
-        repo: URL репозитория или путь к файлу тестового репозитория.
-        test_mode: режим работы с тестовым репозиторием.
-        version: версия пакета.
-        ascii_tree: режим вывода зависимостей в виде ASCII-дерева.
-        max_depth: максимальная глубина анализа зависимостей.
-        filter_substring: подстрока для фильтрации пакетов.
-    """
+    """Настраиваемые пользователем параметры (вариант №6, этапы 1-2)."""
 
     package: Optional[str] = None
     repo: Optional[str] = None
@@ -27,12 +17,9 @@ class Config:
     ascii_tree: bool = False
     max_depth: Optional[int] = None
     filter_substring: Optional[str] = None
+    dependencies: List[str] = field(default_factory=list)
 
     def as_key_value(self) -> Dict[str, object]:
-        """Вернуть параметры в формате ключ-значение для печати.
-
-        Returns:
-            Словарь, где ключи — имена параметров, значения — их значения.
-        """
+        """Вернуть параметры в формате ключ-значение."""
         raw = asdict(self)
         return {key: value for key, value in raw.items()}

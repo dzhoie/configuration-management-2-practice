@@ -1,4 +1,4 @@
-"""CLI этапа 1: разбор аргументов, валидация, вывод ключ-значение."""
+"""CLI приложения: разбор аргументов, валидация, вывод."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import sys
 from typing import Sequence
 
 from .config import Config
+from .fetcher import FetchError, get_dependencies
 from .validation import (
     ValidationError,
     validate_depth,
@@ -18,17 +19,14 @@ from .validation import (
 
 EXIT_OK = 0
 EXIT_USAGE = 2
+EXIT_FETCH_ERROR = 3
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Собрать парсер аргументов командной строки.
-
-    Returns:
-        Настроенный ArgumentParser.
-    """
+    """Собрать парсер аргументов командной строки."""
     parser = argparse.ArgumentParser(
         prog="depviz",
-        description="Визуализация графа зависимостей (этап 1).",
+        description="Визуализация графа зависимостей (этап 2).",
     )
     parser.add_argument("--package", required=False,
                         help="Имя анализируемого пакета")
@@ -49,17 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def parse_args(argv: Sequence[str]) -> Config:
-    """Разобрать argv и получить валидированную конфигурацию.
-
-    Args:
-        argv: аргументы командной строки без имени программы.
-
-    Returns:
-        Config с валидированными значениями.
-
-    Raises:
-        ValidationError: если хотя бы один параметр некорректен.
-    """
+    """Разобрать argv и получить валидированную конфигурацию."""
     parser = build_parser()
     ns = parser.parse_args(argv)
     config = Config(
@@ -75,29 +63,34 @@ def parse_args(argv: Sequence[str]) -> Config:
 
 
 def print_key_value(config: Config) -> None:
-    """Напечатать параметры в формате ключ-значение.
-
-    Args:
-        config: валидированная конфигурация.
-    """
+    """Напечатать параметры в формате ключ-значение."""
     for key, value in config.as_key_value().items():
         print(f"{key}={value}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Точка входа CLI.
-
-    Args:
-        argv: аргументы без имени программы; по умолчанию sys.argv[1:].
-
-    Returns:
-        Код возврата процесса.
-    """
+    """Точка входа CLI."""
     args = list(sys.argv[1:] if argv is None else argv)
     try:
         config = parse_args(args)
     except ValidationError as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return EXIT_USAGE
+
+    if not config.test_mode:
+        try:
+            deps = get_dependencies(
+                config.repo, config.package, config.version
+            )
+            config.dependencies = deps
+        except FetchError as exc:
+            print(f"Ошибка получения данных: {exc}", file=sys.stderr)
+            return EXIT_FETCH_ERROR
+
     print_key_value(config)
+    if config.dependencies:
+        print("dependencies:")
+        for dep in config.dependencies:
+            print(f"  - {dep}")
+
     return EXIT_OK

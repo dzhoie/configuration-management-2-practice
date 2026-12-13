@@ -4,6 +4,7 @@ import io
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
 from tempfile import NamedTemporaryFile
+from unittest.mock import patch
 
 from src.depviz.cli import EXIT_OK, EXIT_USAGE, main
 
@@ -18,8 +19,12 @@ def _run(argv):
 class CliSuccessTests(unittest.TestCase):
     """Успешный сценарий с URL."""
 
-    def test_prints_all_keys(self) -> None:
+    @patch("src.depviz.cli.get_dependencies")
+    def test_prints_all_keys(self, mock_get_deps) -> None:
         """Печатаются все 7 ключей."""
+        # Подменяем реальный запрос в интернет на фейковый возврат
+        mock_get_deps.return_value = ["dep1", "dep2"]
+        
         code, out, _ = _run([
             "--package", "requests",
             "--repo", "https://example.com/repo",
@@ -63,6 +68,22 @@ class CliErrorTests(unittest.TestCase):
                              "--version", "1", "--max-depth", "0"])
         self.assertEqual(code, EXIT_USAGE)
         self.assertIn("max-depth", err)
+
+    @patch("src.depviz.cli.get_dependencies")
+    def test_fetch_error(self, mock_get_deps) -> None:
+        """Ошибка получения данных возвращает код 3."""
+        # Имитируем ошибку получения данных
+        from src.depviz.fetcher import FetchError
+        mock_get_deps.side_effect = FetchError("Тестовая ошибка сети")
+        
+        code, _, err = _run([
+            "--package", "A", 
+            "--repo", "https://x",
+            "--version", "1", 
+            "--max-depth", "1"
+        ])
+        self.assertEqual(code, 3) # EXIT_FETCH_ERROR
+        self.assertIn("Ошибка получения данных", err)
 
 
 if __name__ == "__main__":
